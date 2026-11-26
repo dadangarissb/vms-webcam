@@ -1,6 +1,126 @@
 <!doctype html>
 <html lang="id">
 <head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b5c8e">
+<title>Kamera Visitor - UPDL Semarang</title>
+<style>
+:root{color-scheme:light;--blue:#0b5c8e;--yellow:#f4c400;--ink:#13293d;--muted:#5b6b7a;--line:#d5dee6;--bg:#eef3f7}
+*{box-sizing:border-box}
+html,body{width:100%;min-height:100%;margin:0}
+body{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;overflow-x:hidden;background:var(--bg);color:var(--ink);font:16px/1.45 "Segoe UI",system-ui,sans-serif}
+header{flex:0 0 auto;background:var(--blue);color:#fff;padding:12px 18px;border-bottom:4px solid var(--yellow)}
+header h1{margin:0;font-size:1.15rem}header p{margin:2px 0 0;opacity:.9;font-size:.86rem}
+main{width:100%;flex:1 0 auto;display:grid;place-items:center;padding:14px}
+.card{width:min(100%,590px);background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 3px 14px #13293d0d;text-align:center}
+h2{margin:0 0 4px;font-size:1.12rem}
+.hint{color:var(--muted);margin:0 auto 12px;max-width:480px;font-size:.88rem}
+.screen{width:min(100%,390px);margin:0 auto;background:#101820;border-radius:10px;overflow:hidden;aspect-ratio:4/3;display:grid;place-items:center}
+video{grid-area:1/1;display:block;width:100%;height:100%;object-fit:cover}
+.placeholder{grid-area:1/1;color:#d5dee6;text-align:center;padding:20px;font-size:.92rem}
+.controls{display:flex;justify-content:center;gap:9px;flex-wrap:wrap;margin:14px auto 0}
+button{min-height:44px;border:1px solid var(--blue);background:var(--blue);color:#fff;border-radius:8px;padding:9px 15px;font:600 .92rem "Segoe UI",system-ui,sans-serif;cursor:pointer}
+button.secondary{background:#fff;color:var(--blue)}button:disabled{opacity:.48;cursor:not-allowed}button[hidden]{display:none!important}
+.status{min-height:1.4em;margin:10px 0 0;color:var(--muted);font-size:.86rem}
+.preview-wrap{margin-top:10px}.preview-label{margin:0 0 5px;color:var(--muted);font-size:.82rem}
+.preview{display:none;width:min(100%,190px);max-height:145px;object-fit:contain;border:1px solid var(--line);border-radius:8px}
+.error{color:#b3261e}.ok{color:#17734a}
+footer{flex:0 0 auto;padding:0 12px 9px;text-align:center;color:var(--muted);font-size:.75rem}
+@media(max-width:520px){header{padding:10px 14px}header h1{font-size:1.03rem}main{padding:10px}.card{padding:14px 12px}.screen{width:min(100%,340px)}.controls{gap:7px}.controls button{flex:1 1 calc(50% - 7px);padding:9px 8px}}
+@media(max-height:650px){header{padding-top:7px;padding-bottom:7px}main{padding-top:7px;padding-bottom:7px}.card{padding:11px}.hint{margin-bottom:7px}.screen{width:min(100%,330px)}.controls{margin-top:8px}.status{margin-top:6px}footer{padding-bottom:4px}}
+</style>
+</head>
+<body>
+<header><h1>Visitor Management System</h1><p>PLN UPDL Semarang · Pengambilan Foto Tamu</p></header>
+<main>
+<section class="card">
+<h2>Ambil Foto Wajah</h2>
+<p class="hint">Izinkan akses kamera pada browser. Posisikan wajah di tengah, lalu tekan Ambil Foto.</p>
+<div class="screen">
+<video id="video" autoplay playsinline muted hidden></video>
+<div id="placeholder" class="placeholder">Kamera sedang disiapkan...</div>
+</div>
+<div class="controls">
+<button id="startBtn" type="button">Aktifkan Kamera</button>
+<button id="captureBtn" type="button" disabled>Ambil Foto</button>
+<button id="retakeBtn" type="button" class="secondary" disabled>Ulangi</button>
+<button id="sendBtn" type="button" class="secondary" disabled>Kirim ke Form VMS</button>
+</div>
+<div class="preview-wrap"><p id="previewLabel" class="preview-label" hidden>Pratinjau foto:</p><img id="preview" class="preview" alt="Pratinjau foto yang diambil"></div>
+<canvas id="canvas" hidden></canvas>
+<p id="status" class="status" role="status" aria-live="polite">Mengaktifkan kamera...</p>
+</section>
+</main>
+<footer>Halaman kamera pendamping VMS · Foto diproses di browser sebelum dikirim ke formulir.</footer>
+<script>
+const video=document.getElementById('video');
+const canvas=document.getElementById('canvas');
+const preview=document.getElementById('preview');
+const previewLabel=document.getElementById('previewLabel');
+const placeholder=document.getElementById('placeholder');
+const statusEl=document.getElementById('status');
+const startBtn=document.getElementById('startBtn');
+const captureBtn=document.getElementById('captureBtn');
+const retakeBtn=document.getElementById('retakeBtn');
+const sendBtn=document.getElementById('sendBtn');
+let stream=null,photoData='';
+function setStatus(message,kind=''){statusEl.textContent=message;statusEl.className='status '+kind}
+function stopCamera(){if(stream){stream.getTracks().forEach(track=>track.stop());stream=null}video.srcObject=null}
+async function startCamera(){
+  startBtn.hidden=true;startBtn.disabled=true;
+  try{
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('Browser tidak mendukung akses kamera. Gunakan Chrome/Edge terbaru melalui HTTPS.');
+    stopCamera();setStatus('Meminta izin akses kamera...');
+    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:{ideal:1280},height:{ideal:960}}});
+    video.srcObject=stream;video.hidden=false;placeholder.hidden=true;await video.play();
+    captureBtn.disabled=false;startBtn.hidden=true;
+    setStatus('Kamera aktif. Posisikan wajah di tengah kamera.','ok');
+  }catch(err){
+    stopCamera();video.hidden=true;placeholder.hidden=false;placeholder.textContent='Kamera belum aktif';
+    startBtn.hidden=false;startBtn.disabled=false;captureBtn.disabled=true;
+    setStatus('Kamera tidak dapat diakses: '+(err.message||err),'error');
+  }
+}
+function capturePhoto(){
+  if(!video.videoWidth||!video.videoHeight){setStatus('Kamera belum siap. Tunggu beberapa detik lalu coba lagi.','error');return}
+  const maxSide=960,scale=Math.min(1,maxSide/Math.max(video.videoWidth,video.videoHeight));
+  canvas.width=Math.round(video.videoWidth*scale);canvas.height=Math.round(video.videoHeight*scale);
+  canvas.getContext('2d').drawImage(video,0,0,canvas.width,canvas.height);
+  photoData=canvas.toDataURL('image/jpeg',0.72);
+  preview.src=photoData;preview.style.display='inline-block';previewLabel.hidden=false;
+  sendBtn.disabled=false;retakeBtn.disabled=false;captureBtn.disabled=true;
+  stopCamera();video.hidden=true;placeholder.hidden=false;placeholder.textContent='Foto berhasil diambil';
+  setStatus('Foto berhasil diambil. Periksa pratinjau, lalu kirim ke formulir VMS.','ok');
+}
+async function retake(){
+  photoData='';preview.removeAttribute('src');preview.style.display='none';previewLabel.hidden=true;
+  sendBtn.disabled=true;retakeBtn.disabled=true;captureBtn.disabled=true;
+  placeholder.textContent='Kamera sedang disiapkan...';await startCamera();
+}
+function sendToForm(){
+  if(!photoData){setStatus('Ambil foto terlebih dahulu.','error');return}
+  if(!window.opener||window.opener.closed){setStatus('Formulir VMS tidak ditemukan. Tutup halaman ini dan buka kamera dari tombol pada formulir VMS.','error');return}
+  window.opener.postMessage({type:'VMS_GUEST_PHOTO',dataUrl:photoData},'*');
+  sendBtn.disabled=true;setStatus('Foto sudah dikirim ke formulir VMS. Silakan kembali ke tab formulir.','ok');
+}
+startBtn.addEventListener('click',startCamera);
+captureBtn.addEventListener('click',capturePhoto);
+retakeBtn.addEventListener('click',retake);
+sendBtn.addEventListener('click',sendToForm);
+window.addEventListener('beforeunload',stopCamera);
+window.addEventListener('DOMContentLoaded',startCamera);
+</script>
+</body>
+</html>
+
+
+
+
+
+<!-- <!doctype html>
+<html lang="id">
+<head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kamera Visitor - UPDL Semarang</title>
@@ -170,4 +290,4 @@
     });
   </script>
 </body>
-</html>
+</html> -->
