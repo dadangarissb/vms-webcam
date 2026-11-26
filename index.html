@@ -23,8 +23,7 @@ video{grid-area:1/1;display:block;width:100%;height:100%;object-fit:cover}
 button{min-height:44px;border:1px solid var(--blue);background:var(--blue);color:#fff;border-radius:8px;padding:9px 15px;font:600 .92rem "Segoe UI",system-ui,sans-serif;cursor:pointer}
 button.secondary{background:#fff;color:var(--blue)}button:disabled{opacity:.48;cursor:not-allowed}button[hidden]{display:none!important}
 .status{min-height:1.4em;margin:10px 0 0;color:var(--muted);font-size:.86rem}
-.preview-wrap{margin-top:10px}.preview-label{margin:0 0 5px;color:var(--muted);font-size:.82rem}
-.preview{display:none;width:min(100%,190px);max-height:145px;object-fit:contain;border:1px solid var(--line);border-radius:8px}
+.preview{grid-area:1/1;display:none;width:100%;height:100%;object-fit:contain;background:#101820}
 .error{color:#b3261e}.ok{color:#17734a}
 footer{flex:0 0 auto;padding:0 12px 9px;text-align:center;color:var(--muted);font-size:.75rem}
 @media(max-width:520px){header{padding:10px 14px}header h1{font-size:1.03rem}main{padding:10px}.card{padding:14px 12px}.screen{width:min(100%,340px)}.controls{gap:7px}.controls button{flex:1 1 calc(50% - 7px);padding:9px 8px}}
@@ -39,6 +38,7 @@ footer{flex:0 0 auto;padding:0 12px 9px;text-align:center;color:var(--muted);fon
 <p class="hint">Izinkan akses kamera pada browser. Posisikan wajah di tengah, lalu tekan Ambil Foto.</p>
 <div class="screen">
 <video id="video" autoplay playsinline muted hidden></video>
+<img id="preview" class="preview" alt="Pratinjau foto yang diambil">
 <div id="placeholder" class="placeholder">Kamera sedang disiapkan...</div>
 </div>
 <div class="controls">
@@ -47,7 +47,6 @@ footer{flex:0 0 auto;padding:0 12px 9px;text-align:center;color:var(--muted);fon
 <button id="retakeBtn" type="button" class="secondary" disabled>Ulangi</button>
 <button id="sendBtn" type="button" class="secondary" disabled>Kirim ke Form VMS</button>
 </div>
-<div class="preview-wrap"><p id="previewLabel" class="preview-label" hidden>Pratinjau foto:</p><img id="preview" class="preview" alt="Pratinjau foto yang diambil"></div>
 <canvas id="canvas" hidden></canvas>
 <p id="status" class="status" role="status" aria-live="polite">Mengaktifkan kamera...</p>
 </section>
@@ -57,7 +56,6 @@ footer{flex:0 0 auto;padding:0 12px 9px;text-align:center;color:var(--muted);fon
 const video=document.getElementById('video');
 const canvas=document.getElementById('canvas');
 const preview=document.getElementById('preview');
-const previewLabel=document.getElementById('previewLabel');
 const placeholder=document.getElementById('placeholder');
 const statusEl=document.getElementById('status');
 const startBtn=document.getElementById('startBtn');
@@ -88,15 +86,15 @@ function capturePhoto(){
   canvas.width=Math.round(video.videoWidth*scale);canvas.height=Math.round(video.videoHeight*scale);
   canvas.getContext('2d').drawImage(video,0,0,canvas.width,canvas.height);
   photoData=canvas.toDataURL('image/jpeg',0.72);
-  preview.src=photoData;preview.style.display='inline-block';previewLabel.hidden=false;
+  preview.src=photoData;preview.style.display='block';
   sendBtn.disabled=false;retakeBtn.disabled=false;captureBtn.disabled=true;
-  stopCamera();video.hidden=true;placeholder.hidden=false;placeholder.textContent='Foto berhasil diambil';
+  stopCamera();video.hidden=true;placeholder.hidden=true;
   setStatus('Foto berhasil diambil. Periksa pratinjau, lalu kirim ke formulir VMS.','ok');
 }
 async function retake(){
-  photoData='';preview.removeAttribute('src');preview.style.display='none';previewLabel.hidden=true;
+  photoData='';preview.removeAttribute('src');preview.style.display='none';
   sendBtn.disabled=true;retakeBtn.disabled=true;captureBtn.disabled=true;
-  placeholder.textContent='Kamera sedang disiapkan...';await startCamera();
+  placeholder.hidden=false;placeholder.textContent='Kamera sedang disiapkan...';await startCamera();
 }
 function sendToForm(){
   if(!photoData){setStatus('Ambil foto terlebih dahulu.','error');return}
@@ -113,7 +111,6 @@ window.addEventListener('DOMContentLoaded',startCamera);
 </script>
 </body>
 </html>
-
 
 
 
