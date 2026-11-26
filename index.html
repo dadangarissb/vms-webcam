@@ -129,16 +129,33 @@
       await startCamera();
     }
 
+    // function sendToForm() {
+    //   if (!photoData) return;
+    //   if (!window.opener || window.opener.closed) {
+    //     status('Form VMS tidak ditemukan. Tutup halaman ini dan buka kamera dari tombol pada formulir VMS.', 'error');
+    //     return;
+    //   }
+    //   // Parent VMS wajib memvalidasi event.source dan event.origin sebelum menerima foto.
+    //   window.opener.postMessage({ type: 'VMS_GUEST_PHOTO', dataUrl: photoData }, '*');
+    //   status('Foto dikirim. Halaman ini akan ditutup jika formulir VMS menerima foto.', 'ok');
+    //   setTimeout(() => window.close(), 700);
+    // }
+
     function sendToForm() {
+
       if (!photoData) return;
+    
       if (!window.opener || window.opener.closed) {
-        status('Form VMS tidak ditemukan. Tutup halaman ini dan buka kamera dari tombol pada formulir VMS.', 'error');
+        alert('Formulir VMS tidak ditemukan.');
         return;
       }
-      // Parent VMS wajib memvalidasi event.source dan event.origin sebelum menerima foto.
-      window.opener.postMessage({ type: 'VMS_GUEST_PHOTO', dataUrl: photoData }, '*');
-      status('Foto dikirim. Halaman ini akan ditutup jika formulir VMS menerima foto.', 'ok');
-      setTimeout(() => window.close(), 700);
+    
+      window.opener.postMessage({
+        type: 'VMS_GUEST_PHOTO',
+        dataUrl: photoData
+      }, '*');
+    
+      status('Foto berhasil dikirim ke formulir VMS.', 'ok');
     }
 
     startBtn.addEventListener('click', startCamera);
