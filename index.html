@@ -146,6 +146,11 @@
     retakeBtn.addEventListener('click', retake);
     sendBtn.addEventListener('click', sendToForm);
     window.addEventListener('beforeunload', stopCamera);
+    
+    // OTOMATIS AKTIFKAN KAMERA SAAT HALAMAN DIBUKA
+    window.addEventListener('DOMContentLoaded', () => {
+      startCamera();
+    });
   </script>
 </body>
 </html>
